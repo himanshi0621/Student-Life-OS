@@ -1,5 +1,5 @@
 import streamlit as st
-
+from datetime import date
 from database import (
     create_table,
     add_subject,
@@ -9,7 +9,12 @@ from database import (
     get_attendance,
     get_attendance_summary,
     update_subject,
-    delete_subject
+    delete_subject,
+    create_assignments_table,
+    add_assignment,
+    get_assignments,
+    update_assignment_status,
+    delete_assignment
 )
 
 
@@ -26,6 +31,7 @@ st.set_page_config(
 
 create_table()
 create_attendance_table()
+create_assignments_table()
 
 
 # Sidebar Navigation
@@ -467,9 +473,178 @@ elif page == "📊 Attendance":
 
 elif page == "📝 Assignments":
 
-    st.title("Assignment Manager")
+    st.title("📝 Assignment Manager")
+    st.write("Keep track of your college assignments and deadlines.")
 
-    st.info("Assignment management is coming soon!")
+    st.divider()
+
+    # Add a New Assignment
+
+    st.subheader("➕ Add a New Assignment")
+
+    subjects = get_subjects()
+
+    if subjects:
+
+        with st.form("assignment_form"):
+
+            subject_options = {
+                subject[1]: subject[0]
+                for subject in subjects
+            }
+
+            selected_subject = st.selectbox(
+                "Select Subject",
+                list(subject_options.keys())
+            )
+
+            title = st.text_input("Assignment Title")
+
+            description = st.text_area(
+                "Assignment Description (Optional)"
+            )
+
+            due_date = st.date_input("Submission Deadline")
+
+            submitted = st.form_submit_button("Add Assignment")
+
+            if submitted:
+
+                if title.strip():
+
+                    success = add_assignment(
+                        subject_options[selected_subject],
+                        title.strip(),
+                        description.strip(),
+                        str(due_date)
+                    )
+
+                    if success:
+                        st.success("Assignment added successfully!")
+                        st.rerun()
+                    else:
+                        st.warning("This assignment already exists!")
+
+                else:
+                    st.warning("Please enter an assignment title.")
+
+    else:
+        st.info("Please add a subject before creating an assignment.")
+
+    # Display Saved Assignments
+
+    st.divider()
+
+    st.subheader("📋 Your Assignments")
+
+    assignments = get_assignments()
+
+    if assignments:
+
+        today = date.today()
+
+        total_assignments = len(assignments)
+
+        completed_count = sum(
+            1 for a in assignments if a[5] == "Completed"
+        )
+
+        pending_count = sum(
+            1 for a in assignments if a[5] == "Pending"
+        )
+
+        overdue_count = sum(
+            1 for a in assignments
+            if a[5] == "Pending"
+            and date.fromisoformat(a[4]) < today
+        )
+
+        col1, col2, col3, col4 = st.columns(4)
+
+        col1.metric("Total", total_assignments)
+        col2.metric("Pending", pending_count)
+        col3.metric("Completed", completed_count)
+        col4.metric("Overdue", overdue_count)
+
+        st.divider()
+
+        for assignment in assignments:
+
+            assignment_id = assignment[0]
+            subject_name = assignment[1]
+            assignment_title = assignment[2]
+            description = assignment[3]
+            due_date = assignment[4]
+            status = assignment[5]
+
+            deadline = date.fromisoformat(due_date)
+
+            with st.container(border=True):
+
+                col1, col2 = st.columns([3, 1])
+
+                with col1:
+                    st.markdown(f"### {assignment_title}")
+                    st.caption(f"📚 {subject_name}")
+
+                with col2:
+                    st.caption("DEADLINE")
+                    st.write(f"📅 {due_date}")
+
+                if description:
+                    st.write(description)
+
+                # Assignment Status
+
+                if status == "Completed":
+                    st.success("✅ Completed")
+
+                elif deadline < today:
+                    st.error("🔴 Overdue")
+
+                elif deadline == today:
+                    st.warning("⚠️ Due Today")
+
+                else:
+                    st.info("📅 Upcoming")
+
+                # Update Status
+
+                if status == "Completed":
+
+                    if st.button(
+                        "Mark as Pending",
+                        key=f"pending_{assignment_id}"
+                    ):
+                        update_assignment_status(
+                            assignment_id, "Pending"
+                        )
+                        st.rerun()
+
+                else:
+
+                    if st.button(
+                        "Mark as Completed",
+                        key=f"completed_{assignment_id}"
+                    ):
+                        update_assignment_status(
+                            assignment_id, "Completed"
+                        )
+                        st.rerun()
+
+                # Delete Assignment
+
+                if st.button(
+                    "🗑️ Delete Assignment",
+                    key=f"delete_assignment_{assignment_id}"
+                ):
+                    delete_assignment(assignment_id)
+                    st.rerun()
+
+    else:
+        st.info("No assignments yet. Add your first assignment above!")
+
+
 
 
 # Study Planner Page

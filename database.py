@@ -1,4 +1,3 @@
-
 import sqlite3
 
 # Database file name
@@ -161,3 +160,130 @@ def update_subject(subject_id, new_name):
 
     finally:
         conn.close()
+
+# Create Assignments Table
+
+def create_assignments_table():
+
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS assignments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            subject_id INTEGER NOT NULL,
+            title TEXT NOT NULL,
+            description TEXT,
+            due_date TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'Pending',
+            FOREIGN KEY (subject_id) REFERENCES subjects(id)
+        )
+    """)
+
+    conn.commit()
+    conn.close()
+
+# Add a New Assignment (With Duplicate Prevention)
+
+def add_assignment(subject_id, title, description, due_date):
+
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT id FROM assignments
+        WHERE subject_id = ?
+        AND title = ?
+        AND due_date = ?
+    """, (subject_id, title, due_date))
+
+    existing_assignment = cursor.fetchone()
+
+    if existing_assignment:
+        conn.close()
+        return False
+
+    cursor.execute("""
+        INSERT INTO assignments
+        (subject_id, title, description, due_date)
+        VALUES (?, ?, ?, ?)
+    """, (subject_id, title, description, due_date))
+
+    conn.commit()
+    conn.close()
+
+    return True
+
+
+# Get All Assignments
+
+def get_assignments():
+
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT
+            assignments.id,
+            subjects.name,
+            assignments.title,
+            assignments.description,
+            assignments.due_date,
+            assignments.status
+        FROM assignments
+        JOIN subjects
+        ON assignments.subject_id = subjects.id
+        ORDER BY assignments.due_date ASC
+    """)
+
+    assignments = cursor.fetchall()
+
+    conn.close()
+
+    return assignments
+
+
+# Update Assignment Status
+
+def update_assignment_status(assignment_id, new_status):
+
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        UPDATE assignments
+        SET status = ?
+        WHERE id = ?
+    """, (new_status, assignment_id))
+
+    conn.commit()
+    conn.close()
+
+
+# Delete an Assignment
+
+def delete_assignment(assignment_id):
+
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        DELETE FROM assignments
+        WHERE id = ?
+    """, (assignment_id,))
+
+    conn.commit()
+    conn.close()
+
+
+# Delete All Assignments
+
+def delete_all_assignments():
+
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+
+    cursor.execute("DELETE FROM assignments")
+
+    conn.commit()
+    conn.close()

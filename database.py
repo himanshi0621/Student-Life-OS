@@ -287,3 +287,90 @@ def delete_all_assignments():
 
     conn.commit()
     conn.close()
+
+#Study task table
+
+def create_study_tasks_table():
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+CREATE TABLE IF NOT EXISTS study_tasks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    subject_id INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT,
+    study_date TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'Pending',
+    FOREIGN KEY (subject_id) REFERENCES subjects(id)
+)
+ """)
+
+    conn.commit()
+    conn.close()
+
+
+def add_study_task(subject_id, title, description, study_date):
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    INSERT INTO study_tasks (subject_id, title, description, study_date)
+    VALUES (?, ?, ?, ?)
+""", (subject_id, title, description, study_date))
+
+    conn.commit()
+    conn.close()
+
+# Get study tasks
+def get_study_tasks():
+
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    SELECT
+        study_tasks.id,
+        subjects.name,
+        study_tasks.title,
+        study_tasks.description,
+        study_tasks.study_date,
+        study_tasks.status
+    FROM study_tasks
+    INNER JOIN subjects
+    ON study_tasks.subject_id = subjects.id
+    ORDER BY study_tasks.study_date ASC
+""")
+
+    tasks = cursor.fetchall()
+
+    conn.close()
+
+    return tasks
+
+#To update study task
+def update_study_task_status(task_id, new_status):
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+            UPDATE study_tasks
+            SET status = ?
+            WHERE id = ?
+    """, (new_status, task_id))
+
+    conn.commit()
+    conn.close()
+
+# Delete study task
+def delete_study_task(task_id):
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        DELETE FROM study_tasks
+        WHERE id = ?
+    """, (task_id,))
+
+    conn.commit()
+    conn.close()

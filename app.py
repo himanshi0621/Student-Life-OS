@@ -14,7 +14,12 @@ from database import (
     add_assignment,
     get_assignments,
     update_assignment_status,
-    delete_assignment
+    delete_assignment,
+    create_study_tasks_table,
+    add_study_task,
+    get_study_tasks,
+    update_study_task_status,
+    delete_study_task
 )
 
 
@@ -32,6 +37,7 @@ st.set_page_config(
 create_table()
 create_attendance_table()
 create_assignments_table()
+create_study_tasks_table()
 
 
 # Sidebar Navigation
@@ -651,9 +657,136 @@ elif page == "📝 Assignments":
 
 elif page == "📅 Study Planner":
 
-    st.title("Study Planner")
+    st.title("📅 Study Planner")
+    st.subheader("Plan your learning, one session at a time.")
 
-    st.info("Your study planner is coming soon!")
+    st.divider()
+
+    st.markdown("### Add a Study Session")
+
+    subjects = get_subjects()
+
+    if subjects:
+
+        subject_options = {
+            subject[1]: subject[0]
+            for subject in subjects
+        }
+
+        with st.form("study_task_form"):
+
+            selected_subject = st.selectbox(
+                "Select Subject",
+                list(subject_options.keys())
+            )
+
+            title = st.text_input("Study Topic")
+
+            description = st.text_area(
+                "Description (Optional)"
+            )
+
+            study_date = st.date_input(
+                "Study Date",
+                min_value=date.today()
+            )
+
+            submitted = st.form_submit_button(
+                "Add Study Session"
+            )
+
+            if submitted:
+
+                if not title.strip():
+                    st.warning("Please enter a study topic.")
+
+                else:
+                    subject_id = subject_options[selected_subject]
+
+                    add_study_task(
+                        subject_id,
+                        title.strip(),
+                        description.strip(),
+                        study_date.isoformat()
+                    )
+
+                    st.success("Study session added successfully! 🎉")
+                    st.rerun()
+
+    else:
+        st.info("Please add a subject first to create a study session.")
+
+        st.divider()
+
+    st.markdown("### 📚 My Study Sessions")
+
+    tasks = get_study_tasks()
+    total_tasks = len(tasks)
+
+    completed_tasks = sum(
+        1 for task in tasks if task[5] == "Completed"
+    )
+
+    pending_tasks = total_tasks - completed_tasks
+
+    completion_percentage = (
+        (completed_tasks / total_tasks) * 100
+        if total_tasks > 0 else 0
+    )
+
+    st.markdown("### 📊 Your Study Progress")
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    col1.metric("Total Sessions", total_tasks)
+    col2.metric("Completed", completed_tasks)
+    col3.metric("Pending", pending_tasks)
+    col4.metric("Completion", f"{completion_percentage:.1f}%")
+
+    st.progress(completion_percentage / 100)
+
+    if tasks:
+
+        for task in tasks:
+
+            task_id = task[0]
+            subject_name = task[1]
+            title = task[2]
+            description = task[3]
+            study_date = task[4]
+            status = task[5]
+
+            with st.container(border=True):
+
+                col1, col2 = st.columns([3, 1])
+
+                with col1:
+                    st.markdown(f"**{title}**")
+                    st.caption(f"📚 {subject_name}")
+
+                    if description:
+                        st.write(description)
+
+                with col2:
+                    st.caption(f"📅 {study_date}")
+                    st.write(f"Status: {status}")
+
+                    if status == "Pending":
+                        if st.button("Mark Completed", key=f"complete_{task_id}"):
+                            update_study_task_status(task_id, "Completed")
+                            st.rerun()
+
+                    else:
+                        if st.button("Mark Pending", key=f"pending_{task_id}"):
+                            update_study_task_status(task_id, "Pending")
+                            st.rerun()
+                    if st.button("🗑️ Delete Session", key=f"delete_{task_id}"):
+                        delete_study_task(task_id)
+                        st.success("Study session deleted!")
+                        st.rerun()
+    else:
+        st.info("No study sessions planned yet. Add your first session above!")
+
 
 
 # Settings Page

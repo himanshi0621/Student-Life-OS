@@ -98,6 +98,8 @@ if page == "🏠 Dashboard":
 
     subjects = get_subjects()
     summary = get_attendance_summary()
+    assignments = get_assignments()
+    tasks = get_study_tasks()
 
     total_subjects = len(subjects)
 
@@ -136,6 +138,114 @@ if page == "🏠 Dashboard":
     )
 
     st.divider()
+
+    # Upcoming Assignment Deadlines
+
+    st.header("⏰ Upcoming Assignment Deadlines")
+
+    today = date.today()
+
+    upcoming_assignments = [
+        assignment
+        for assignment in assignments
+        if assignment[5] == "Pending"
+        and date.fromisoformat(assignment[4]) >= today
+    ]
+
+    if upcoming_assignments:
+
+        for assignment in upcoming_assignments[:5]:
+
+            assignment_title = assignment[2]
+            subject_name = assignment[1]
+            due_date = assignment[4]
+
+            with st.container(border=True):
+
+                st.markdown(f"**{assignment_title}**")
+                st.caption(f"📚 {subject_name}")
+                st.write(f"📅 Deadline: {due_date}")
+
+    else:
+        st.success("No upcoming assignment deadlines! 🎉")
+
+    # Upcoming Study Sessions
+
+    st.header("📖 Upcoming Study Sessions")
+
+    today = date.today()
+
+    upcoming_sessions = [
+        task
+        for task in tasks
+        if task[5] == "Pending"
+        and date.fromisoformat(task[4]) >= today
+    ]
+
+    if upcoming_sessions:
+
+        for task in upcoming_sessions[:5]:
+
+            task_title = task[2]
+            subject_name = task[1]
+            study_date = task[4]
+
+            with st.container(border=True):
+
+                st.markdown(f"**{task_title}**")
+                st.caption(f"📚 {subject_name}")
+                st.write(f"📅 Scheduled for: {study_date}")
+
+    else:
+        st.info("No upcoming study sessions. Time to plan some! 📚")
+
+
+    # Today's Overview
+
+    st.divider()
+    st.header("📅 Today's Overview")
+
+    today_assignments = [
+        assignment
+        for assignment in assignments
+        if assignment[5] == "Pending"
+        and date.fromisoformat(assignment[4]) == today
+    ]
+
+    today_sessions = [
+        task
+        for task in tasks
+        if task[5] == "Pending"
+        and date.fromisoformat(task[4]) == today
+    ]
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+
+        st.subheader("📝 Assignments Due Today")
+
+        if today_assignments:
+
+            for assignment in today_assignments:
+                st.write(f"• {assignment[2]}")
+                st.caption(f"📚 {assignment[1]}")
+
+        else:
+            st.success("No assignments due today!")
+
+    with col2:
+
+        st.subheader("📖 Study Sessions Today")
+
+        if today_sessions:
+
+            for task in today_sessions:
+                st.write(f"• {task[2]}")
+                st.caption(f"📚 {task[1]}")
+
+        else:
+            st.info("No study sessions planned for today.")
 
     # Your Subjects
 

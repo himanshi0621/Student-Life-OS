@@ -340,16 +340,66 @@ elif page == "🗓️ Calendar":
         st.session_state.calendar_selected_date = selected_date
 
     st.divider()
+    st.markdown("""
+    <style>
+    @media (max-width: 768px) {
 
+        /* Keep calendar columns in one horizontal row */
+        .st-key-calendar_weekdays [data-testid="stHorizontalBlock"],
+        .st-key-calendar_week_0 [data-testid="stHorizontalBlock"],
+        .st-key-calendar_week_1 [data-testid="stHorizontalBlock"],
+        .st-key-calendar_week_2 [data-testid="stHorizontalBlock"],
+        .st-key-calendar_week_3 [data-testid="stHorizontalBlock"],
+        .st-key-calendar_week_4 [data-testid="stHorizontalBlock"],
+        .st-key-calendar_week_5 [data-testid="stHorizontalBlock"] {
+            flex-wrap: nowrap !important;
+            gap: 4px !important;
+        }
+
+        /* Give all seven columns equal space */
+        .st-key-calendar_weekdays [data-testid="column"],
+        .st-key-calendar_week_0 [data-testid="column"],
+        .st-key-calendar_week_1 [data-testid="column"],
+        .st-key-calendar_week_2 [data-testid="column"],
+        .st-key-calendar_week_3 [data-testid="column"],
+        .st-key-calendar_week_4 [data-testid="column"],
+        .st-key-calendar_week_5 [data-testid="column"] {
+            min-width: 0 !important;
+            flex: 1 1 0% !important;
+        }
+
+        /* Make calendar buttons fit their cells */
+        .st-key-calendar_week_0 button,
+        .st-key-calendar_week_1 button,
+        .st-key-calendar_week_2 button,
+        .st-key-calendar_week_3 button,
+        .st-key-calendar_week_4 button,
+        .st-key-calendar_week_5 button {
+            padding: 4px 0 !important;
+            font-size: 13px !important;
+            min-height: 42px !important;
+        }
+
+    }
+    </style>
+    """, unsafe_allow_html=True)
+    
     st.markdown("### 📅 Monthly Calendar")
 
     # Weekday headings
     weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
-    weekday_columns = st.columns(7)
+    with st.container(key="calendar_weekdays"):
 
-    for column, weekday in zip(weekday_columns, weekdays):
-        column.markdown(f"**{weekday}**")
+        weekday_columns = st.columns(7)
+
+        for column, weekday in zip(weekday_columns, weekdays):
+            with column:
+                st.markdown(
+                    f"<div style='text-align:center; font-size:13px;'>"
+                    f"**{weekday}**</div>",
+                    unsafe_allow_html=True
+                )
 
     # Generate monthly calendar
     month_weeks = calendar.monthcalendar(
@@ -359,39 +409,41 @@ elif page == "🗓️ Calendar":
 
     for week_index, week in enumerate(month_weeks):
 
-        day_columns = st.columns(7)
+        with st.container(key=f"calendar_week_{week_index}"):
 
-        for day_index, day_number in enumerate(week):
+            day_columns = st.columns(7)
 
-            with day_columns[day_index]:
+            for day_index, day_number in enumerate(week):
 
-                if day_number == 0:
-                    st.write(" ")
+                with day_columns[day_index]:
 
-                else:
-                    current_date = date(
-                        selected_year,
-                        selected_month,
-                        day_number
-                    )
+                    if day_number == 0:
+                        st.write(" ")
 
-                    markers = ""
+                    else:
+                        current_date = date(
+                            selected_year,
+                            selected_month,
+                            day_number
+                        )
 
-                    if current_date in assignment_dates:
-                        markers += " 📝"
+                        markers = ""
 
-                    if current_date in study_dates:
-                        markers += " 📚"
+                        if current_date in assignment_dates:
+                            markers += " 📝"
 
-                    button_label = f"{day_number}{markers}"
+                        if current_date in study_dates:
+                            markers += " 📚"
 
-                    if st.button(
-                        button_label,
-                        key=f"calendar_{selected_year}_{selected_month}_{day_number}",
-                        use_container_width=True
-                    ):
-                        st.session_state.calendar_selected_date = current_date
-                        st.rerun()
+                        button_label = f"{day_number}{markers}"
+
+                        if st.button(
+                            button_label,
+                            key=f"calendar_{selected_year}_{selected_month}_{day_number}",
+                            use_container_width=True
+                        ):
+                            st.session_state.calendar_selected_date = current_date
+                            st.rerun()
 
     st.caption(
         "📝 Assignment deadline    |    📚 Study session"

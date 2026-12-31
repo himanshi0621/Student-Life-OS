@@ -15,6 +15,16 @@ A student-focused academic management application built with Python and Streamli
 - **Settings:** Personalize your display name and view application and data information.
 - **About:** Learn about the project's purpose, features and technology.
 
+## 🌐 Live Demo
+
+Try Student Life OS here:
+
+🚀 https://student-life-osazurex.streamlit.app/
+
+Explore the dashboard, manage subjects, track attendance,
+organise assignments, and plan study sessions.
+
+
 ## 🛠️ Technology Stack
 
 - Python

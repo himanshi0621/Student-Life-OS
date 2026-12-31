@@ -1,4 +1,5 @@
 import streamlit as st
+import calendar
 from datetime import date
 from database import (
     create_table,
@@ -53,6 +54,7 @@ page = st.sidebar.radio(
     "NAVIGATION",
     [
         "🏠 Dashboard",
+        "🗓️ Calendar",
         "📚 Subjects",
         "📊 Attendance",
         "📝 Assignments",
@@ -273,6 +275,171 @@ if page == "🏠 Dashboard":
         "Keep showing up for your goals. 💜"
     )
 
+
+# Calendar Page
+
+elif page == "🗓️ Calendar":
+
+    st.title("🗓️ Academic Calendar")
+    st.subheader("Your assignments and study sessions, all in one place.")
+
+    st.divider()
+
+    # Fetch existing academic events
+    assignments = get_assignments()
+    tasks = get_study_tasks()
+
+    # Select month and year
+    today = date.today()
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        selected_month = st.selectbox(
+            "Select Month",
+            list(range(1, 13)),
+            index=today.month - 1,
+            format_func=lambda month: calendar.month_name[month],
+            key="calendar_month"
+        )
+
+    with col2:
+        selected_year = st.selectbox(
+            "Select Year",
+            list(range(today.year - 1, today.year + 4)),
+            index=1,
+            key="calendar_year"
+        )
+
+    # Prepare event dates
+    assignment_dates = {}
+    study_dates = {}
+
+    for assignment in assignments:
+        event_date = date.fromisoformat(assignment[4])
+
+        assignment_dates.setdefault(event_date, []).append(assignment)
+
+    for task in tasks:
+        event_date = date.fromisoformat(task[4])
+
+        study_dates.setdefault(event_date, []).append(task)
+
+    # Selected calendar date
+    if "calendar_selected_date" not in st.session_state:
+        st.session_state.calendar_selected_date = today
+
+    selected_date = st.session_state.calendar_selected_date
+
+    # Keep selected date within the displayed month
+    if (
+        selected_date.month != selected_month
+        or selected_date.year != selected_year
+    ):
+        selected_date = date(selected_year, selected_month, 1)
+        st.session_state.calendar_selected_date = selected_date
+
+    st.divider()
+
+    st.markdown("### 📅 Monthly Calendar")
+
+    # Weekday headings
+    weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+    weekday_columns = st.columns(7)
+
+    for column, weekday in zip(weekday_columns, weekdays):
+        column.markdown(f"**{weekday}**")
+
+    # Generate monthly calendar
+    month_weeks = calendar.monthcalendar(
+        selected_year,
+        selected_month
+    )
+
+    for week_index, week in enumerate(month_weeks):
+
+        day_columns = st.columns(7)
+
+        for day_index, day_number in enumerate(week):
+
+            with day_columns[day_index]:
+
+                if day_number == 0:
+                    st.write(" ")
+
+                else:
+                    current_date = date(
+                        selected_year,
+                        selected_month,
+                        day_number
+                    )
+
+                    markers = ""
+
+                    if current_date in assignment_dates:
+                        markers += " 📝"
+
+                    if current_date in study_dates:
+                        markers += " 📚"
+
+                    button_label = f"{day_number}{markers}"
+
+                    if st.button(
+                        button_label,
+                        key=f"calendar_{selected_year}_{selected_month}_{day_number}",
+                        use_container_width=True
+                    ):
+                        st.session_state.calendar_selected_date = current_date
+                        st.rerun()
+
+    st.caption(
+        "📝 Assignment deadline    |    📚 Study session"
+    )
+
+    st.divider()
+
+    # Selected date agenda
+    selected_date = st.session_state.calendar_selected_date
+
+    st.markdown(
+        f"### 📌 Events for {selected_date.strftime('%d %B %Y')}"
+    )
+
+    selected_assignments = assignment_dates.get(selected_date, [])
+    selected_tasks = study_dates.get(selected_date, [])
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+
+        st.subheader("📝 Assignments")
+
+        if selected_assignments:
+
+            for assignment in selected_assignments:
+
+                st.markdown(f"**{assignment[2]}**")
+                st.caption(f"📚 {assignment[1]}")
+                st.write(f"Status: {assignment[5]}")
+
+        else:
+            st.info("No assignments due on this date.")
+
+    with col2:
+
+        st.subheader("📚 Study Sessions")
+
+        if selected_tasks:
+
+            for task in selected_tasks:
+
+                st.markdown(f"**{task[2]}**")
+                st.caption(f"📚 {task[1]}")
+                st.write(f"Status: {task[5]}")
+
+        else:
+            st.info("No study sessions planned for this date.")
 
 
 # Subjects Page
@@ -901,25 +1068,129 @@ elif page == "📅 Study Planner":
 
 # Settings Page
 
+
 elif page == "⚙️ Settings":
 
-    st.title("Settings")
+    st.title("⚙️ Settings")
+    st.subheader("Customize your Student Life OS experience.")
 
-    st.info(
-        "Application settings will be available here soon."
+    st.divider()
+
+    st.markdown("### 👤 Personalization")
+
+    current_name = st.text_input(
+        "Your Display Name",
+        key="settings_name"
     )
+
+    if st.button("Save Name", key="save_settings_name"):
+
+        if current_name.strip():
+            st.session_state.saved_display_name = current_name.strip()
+            st.success("Display name saved successfully! 🎉")
+
+        else:
+            st.warning("Please enter a valid name.")
+
+    st.divider()
+
+    st.markdown("### 🎨 Appearance")
+
+    st.info("Current Theme: Dark Purple")
+
+    st.caption(
+        "Student Life OS currently uses a dark purple theme "
+        "designed for a comfortable academic workspace."
+    )
+
+    st.divider()
+
+    st.markdown("### 💾 Data Information")
+
+    st.write(
+        "Your academic information is stored locally "
+        "in an SQLite database."
+    )
+
+    st.caption(
+        "Database file: student_life.db"
+    )
+
+    st.warning(
+        "Keep a backup of your database file to protect your academic records."
+    )
+
 
 
 # About Page
 
+
 elif page == "ℹ️ About":
 
-    st.title("About Student Life OS")
+    st.title("ℹ️ About Student Life OS")
+
+    st.subheader("Study. Organize. Excel.")
 
     st.write(
-        "A student-focused academic management application "
-        "built with Python, designed to simplify attendance tracking, "
-        "assignment management, and study planning."
+        "Student Life OS is a student-focused academic "
+        "management application built with Python, "
+        "designed to simplify everyday college life."
     )
 
     st.caption("Built by a student, for students. 💜")
+
+    st.divider()
+
+    st.markdown("### 🎯 Our Purpose")
+
+    st.write(
+        "College life involves managing lectures, attendance, "
+        "assignments and study schedules. Student Life OS "
+        "brings these academic responsibilities together "
+        "in one organized workspace."
+    )
+
+    st.divider()
+
+    st.markdown("### ✨ Features")
+
+    st.markdown("""
+    - 🏠 **Dashboard:** Academic overview and daily agenda.
+    - 📚 **Subject Management:** Add, edit and organize subjects.
+    - 📊 **Attendance Tracker:** Record and monitor attendance.
+    - 📝 **Assignment Manager:** Track deadlines and completion.
+    - 📅 **Study Planner:** Organize study sessions and progress.
+    - 🗓️ **Academic Calendar:** View assignments and study sessions.
+    - ⚙️ **Settings:** Personalization and application information.
+    """)
+
+    st.divider()
+
+    st.markdown("### 🛠️ Technology Stack")
+
+    st.markdown("""
+    - **Programming Language:** Python
+    - **Framework:** Streamlit
+    - **Database:** SQLite
+    - **Version Control:** Git and GitHub
+    """)
+
+    st.divider()
+
+    st.markdown("### 🚀 Project Information")
+
+    st.write("**Project:** Student Life OS")
+    st.write("**Version:** 1.0.0")
+    st.write("**Category:** Academic Management Application")
+    st.write("**Status:** Initial Release")
+
+    st.divider()
+
+    st.markdown("### 💜 The Vision")
+
+    st.write(
+        "Student Life OS aims to make academic organization "
+        "simpler, more accessible and less stressful for college students."
+    )
+
+    st.caption("Made with Python, purpose and a little purple magic. ✨")

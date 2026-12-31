@@ -111,8 +111,27 @@ Future development may include:
 
 The current application uses a local SQLite database. The database file is not included in the GitHub repository. For cloud deployment, the current version is intended as a demonstration; local database storage on a hosted app should not be treated as permanent storage for important academic records.
 
+## 📸 Application Screenshots
+
+### Dashboard
+![Dashboard](screenshots/Dashboard.png)
+
+### Calendar
+![Calendar](screenshots/Calendar.png)
+
+### Attendance
+![Attendance](screenshots/AttendenceTracker.png)
+
+### Assignments
+![Assignments](screenshots/Assignments.png)
+
+### Study Planner
+![Study Planner](screenshots/StudyPlanner.png)
+
+
 ## 💜 Project Vision
 
 Student Life OS aims to make academic organization simpler, more accessible and less stressful for college students.
 
 **Built by a student, for students.**
+
